@@ -1,5 +1,6 @@
 import { appendSetElementsToArray } from 'foxts/append-set-elements-to-array';
-import { BaseWriteStrategy } from './base';
+import { BaseWriteStrategy, normalizeProtocol } from './base';
+import type { NormalizedProtocol } from './base';
 import { withBannerArray } from '../../../lib/misc';
 import { fastIpVersion } from 'foxts/fast-ip-version';
 import { splitLogicalFields } from './logical-fields';
@@ -153,7 +154,6 @@ export class ClashClassicRuleSet extends BaseWriteStrategy {
           return null;
         }
         const value = this.convertLogicalRule(child.slice(1, -1), depth + 1);
-        // Reject the entire expression: removing a predicate changes its meaning.
         if (value === null) return null;
         converted.push(`(${value})`);
       }
@@ -164,7 +164,6 @@ export class ClashClassicRuleSet extends BaseWriteStrategy {
     const accounted = this.accountOtherRule(`${canonicalType},${fields.slice(1).join(',')}`);
     if (accounted === 'skip' || accounted === 'unknown' || !this.accepts(accounted)) return null;
     if (canonicalType === 'DOMAIN-REGEX') {
-      // The classical input conversion only accepts standalone domain regex rules.
       this.recordDroppedValue('DOMAIN-REGEX', rule.slice(rule.indexOf(',') + 1).trim());
       return null;
     }
@@ -188,14 +187,12 @@ export class ClashClassicRuleSet extends BaseWriteStrategy {
     return cleanPolicy(`${type},${fields.slice(1).join(',')}`);
   }
 
-  writeProtocols(protocol: Set<string>): void {
+  writeProtocols(protocol: Set<NormalizedProtocol>): void {
     // Mihomo only matches UDP/TCP: https://wiki.metacubex.one/en/config/rules/#network
-
-    // protocol has already be normalized and will only contain upppercase
-    if (protocol.has('UDP')) {
+    if (protocol.has(normalizeProtocol('UDP'))) {
       this.result.push('NETWORK,UDP');
     }
-    if (protocol.has('TCP')) {
+    if (protocol.has(normalizeProtocol('TCP'))) {
       this.result.push('NETWORK,TCP');
     }
     for (const value of protocol) {

@@ -1,4 +1,5 @@
 import { BaseWriteStrategy } from './base';
+import type { NormalizedProtocol } from './base';
 import { appendArrayInPlace } from 'foxts/append-array-in-place';
 import { withIdentityContent } from '../../../lib/misc';
 import stringify from 'json-stringify-pretty-compact';
@@ -88,7 +89,6 @@ export class SingboxSource extends BaseWriteStrategy {
     this.accepts('URL-REGEX', urlRegex.size);
   }
 
-  // sing-box headless rules have no no-resolve equivalent; the modifier is recorded as ignored.
   writeIpCidrs(ipCidr: string[], noResolve: boolean): void {
     if (noResolve) this.recordIgnoredModifier('no-resolve', ipCidr.length);
     appendArrayInPlace((this.singbox.ip_cidr ??= []), ipCidr);
@@ -119,24 +119,18 @@ export class SingboxSource extends BaseWriteStrategy {
     this.accepts('DEST-PORT', destinationPort.size);
   }
 
-  writeProtocols(protocol: Set<string>): void {
+  writeProtocols(protocol: Set<NormalizedProtocol>): void {
     this.accepts('PROTOCOL', protocol.size);
   }
 
   writeOtherRules(rule: string[]): void {
-    // sing-box智能处理混合规则
     rule.forEach(r => this.processSingboxRuleIntelligently(r));
   }
 
-  /**
-   * sing-box智能规则处理
-   * 重构：使用共享验证器替代内联正则表达式
-   */
   private processSingboxRuleIntelligently(rule: string): void {
     const trimmed = rule.trim();
-    // 使用共享验证器检查是否应跳过
     if (RuleLineUtils.shouldSkipLine(trimmed)) {
-      return; // sing-box不输出注释
+      return;
     }
     const accountedType = this.accountOtherRule(trimmed);
     if (accountedType === 'skip' || accountedType === 'unknown' || !this.accepts(accountedType)) return;
@@ -168,7 +162,6 @@ export class SingboxSource extends BaseWriteStrategy {
         (this.singbox.ip_cidr ??= []).push(value);
         break;
       default:
-        // All supported other-rule forms are handled above.
     }
   }
 }

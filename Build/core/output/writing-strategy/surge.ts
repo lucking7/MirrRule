@@ -1,5 +1,6 @@
 import { appendSetElementsToArray } from 'foxts/append-set-elements-to-array';
 import { BaseWriteStrategy } from './base';
+import type { NormalizedProtocol } from './base';
 import { withBannerArray, smartConvertRule } from '../../../lib/misc';
 import { RuleLineUtils } from '../../../utils/validation/validators';
 import { cleanPolicy } from '../../../lib/policy-cleaner';
@@ -8,7 +9,6 @@ import { OPENAI_WEB_PUBSUB_DOMAIN_REGEX } from './domain-regex';
 export class SurgeRuleSet extends BaseWriteStrategy {
   public readonly platform = 'surge' as const;
 
-  // 移除签名行,保持结果数组为空
   protected result: string[] = [];
 
   constructor(private readonly stripPolicy = false) {
@@ -25,14 +25,12 @@ export class SurgeRuleSet extends BaseWriteStrategy {
 
   writeDomain(domain: string): void {
     if (!RuleLineUtils.isSukkaWatermark(domain)) {
-      // 生成无策略的纯RULE-SET格式
       this.result.push(BaseWriteStrategy.normalizeSurgeRule(`DOMAIN,${domain}${this.domainParameter}`));
     }
   }
 
   writeDomainSuffix(domain: string): void {
     if (!RuleLineUtils.isSukkaWatermark(domain)) {
-      // 生成无策略的纯RULE-SET格式
       this.result.push(BaseWriteStrategy.normalizeSurgeRule(`DOMAIN-SUFFIX,${domain}${this.domainParameter}`));
     }
   }
@@ -113,7 +111,7 @@ export class SurgeRuleSet extends BaseWriteStrategy {
     appendSetElementsToArray(this.result, port, i => `DEST-PORT,${i}`);
   }
 
-  writeProtocols(protocol: Set<string>): void {
+  writeProtocols(protocol: Set<NormalizedProtocol>): void {
     appendSetElementsToArray(this.result, protocol, i => `PROTOCOL,${i}`);
   }
 
@@ -132,9 +130,6 @@ export class SurgeRuleSet extends BaseWriteStrategy {
     }
   }
 
-  /**
-   * 智能处理任意规则 - 忽略类型分类，直接判断和转换
-   */
   private processRuleIntelligently(rule: string): void {
     const trimmed = BaseWriteStrategy.normalizeSurgeRule(rule);
     const accountedType = this.accountOtherRule(trimmed);
@@ -142,12 +137,10 @@ export class SurgeRuleSet extends BaseWriteStrategy {
       return;
     }
 
-    // 解析规则结构
     const parts = trimmed.split(',');
     const ruleType = parts[0].trim().toUpperCase();
     const value = parts[1].trim();
 
-    // 智能处理各种规则类型（不使用noop）
     switch (ruleType) {
       case 'DOMAIN':
         this.result.push(`DOMAIN,${value}${parts.slice(2).some(part => part.toLowerCase() === 'extended-matching') ? ',extended-matching' : this.domainParameter}`);
@@ -172,7 +165,6 @@ export class SurgeRuleSet extends BaseWriteStrategy {
         this.result.push(`URL-REGEX,${value}`);
         break;
       case 'IP-CIDR':
-        // 智能处理IP规则参数
         const ipParams = parts.slice(2).join(',');
         this.result.push(`IP-CIDR,${value}${ipParams ? ',' + ipParams : ''}`);
         break;
@@ -189,7 +181,6 @@ export class SurgeRuleSet extends BaseWriteStrategy {
         this.result.push(`IP-ASN,${value}${asnParams ? ',' + asnParams : ''}`);
         break;
       default:
-        // accountOtherRule exhaustively handles unknown types above.
     }
   }
 }
