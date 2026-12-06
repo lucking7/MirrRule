@@ -2,7 +2,6 @@ import picocolors from 'picocolors';
 import undici, {
   interceptors,
   Agent,
-  // setGlobalDispatcher
 } from 'undici';
 
 import type { Dispatcher, Response, RequestInit } from 'undici';
@@ -20,17 +19,17 @@ import { UA_MIRRRULE, UA_SURGE_MAC } from '../../constants/user-agents';
 
 fs.mkdirSync(CACHE_DIR, { recursive: true });
 
+const NON_RETRYABLE_STATUS_CODES = new Set([401, 403, 404, 405]);
+
 export const dispatcher = new Agent({ allowH2: true }).compose(
   interceptors.dns({
-    // disable IPv6
     dualStack: false,
     affinity: 4,
-    // TODO: proper cacheable-lookup, or even DoH
   }),
   interceptors.retry({
     maxRetries: 5,
-    minTimeout: 500, // The initial retry delay in milliseconds
-    maxTimeout: 10 * 1000, // The maximum retry delay in milliseconds
+    minTimeout: 500,
+    maxTimeout: 10 * 1000,
 
     // TODO: this part of code is only for allow more errors to be retried by default
     // This should be removed once https://github.com/nodejs/undici/issues/3728 is implemented
@@ -41,7 +40,6 @@ export const dispatcher = new Agent({ allowH2: true }).compose(
         value: opts.method + ' ' + opts.origin?.toString() + opts.path,
       });
 
-      // Any code that is not a Undici's originated and allowed to retry
       if (
         errorCode === 'ERR_UNESCAPED_CHARACTERS' ||
         err.message === 'Request path contains unescaped characters' ||
@@ -53,20 +51,9 @@ export const dispatcher = new Agent({ allowH2: true }).compose(
       const statusCode =
         'statusCode' in err && typeof err.statusCode === 'number' ? err.statusCode : null;
 
-      // bail out if the status code matches one of the following
-      if (
-        statusCode != null &&
-        (statusCode === 401 || // Unauthorized, should check credentials instead of retrying
-          statusCode === 403 || // Forbidden, should check permissions instead of retrying
-          statusCode === 404 || // Not Found, should check URL instead of retrying
-          statusCode === 405) // Method Not Allowed, should check method instead of retrying
-      ) {
+      if (statusCode != null && NON_RETRYABLE_STATUS_CODES.has(statusCode)) {
         return cb(err);
       }
-
-      // if (errorCode === 'UND_ERR_REQ_RETRY') {
-      //   return cb(err);
-      // }
 
       const {
         maxRetries = 5,
@@ -76,12 +63,10 @@ export const dispatcher = new Agent({ allowH2: true }).compose(
         methods = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE', 'TRACE'],
       } = opts.retryOptions || {};
 
-      // If we reached the max number of retries
       if (state.counter > maxRetries) {
         return cb(err);
       }
 
-      // If a set of method are provided and the current method is not in the list
       if (Array.isArray(methods) && !methods.includes(opts.method)) {
         return cb(err);
       }
@@ -91,17 +76,11 @@ export const dispatcher = new Agent({ allowH2: true }).compose(
       const retryAfterHeader = (headers as Record<string, string> | null | undefined)?.[
         'retry-after'
       ];
-      let retryAfter = -1;
-      if (retryAfterHeader) {
-        retryAfter = Number(retryAfterHeader);
-        retryAfter = Number.isNaN(retryAfter)
-          ? calculateRetryAfterHeader(retryAfterHeader)
-          : retryAfter * 1e3; // Retry-After is in seconds
-      }
+      const retryAfterMs = retryAfterHeader ? parseRetryAfterMs(retryAfterHeader) : -1;
 
       let retryTimeout: number;
-      if (retryAfter > 0) {
-        retryTimeout = Math.min(retryAfter, maxTimeout);
+      if (retryAfterMs > 0) {
+        retryTimeout = Math.min(retryAfterMs, maxTimeout);
       } else {
         const exponentialFactor = timeoutFactor ** (state.counter - 1);
         const exponentialBackoff = minTimeout * exponentialFactor;
@@ -114,10 +93,9 @@ export const dispatcher = new Agent({ allowH2: true }).compose(
         errorCode,
         url: opts.origin,
       });
-      // eslint-disable-next-line sukka/prefer-timer-id -- won't leak
+      // eslint-disable-next-line sukka/prefer-timer-id -- undici's RetryHandler checks `aborted` before acting on cb, so a pending timer after abort is a no-op
       setTimeout(() => cb(null), retryTimeout);
     },
-    // errorCodes: ['UND_ERR_HEADERS_TIMEOUT', 'ECONNRESET', 'ECONNREFUSED', 'ENOTFOUND', 'ENETDOWN', 'ENETUNREACH', 'EHOSTDOWN', 'EHOSTUNREACH', 'EPIPE', 'ETIMEDOUT']
   }),
   interceptors.redirect({
     maxRedirections: 5,
@@ -126,27 +104,27 @@ export const dispatcher = new Agent({ allowH2: true }).compose(
     store: new BetterSqlite3CacheStore({
       loose: true,
       location: path.join(CACHE_DIR, 'undici-better-sqlite3-cache-store.db'),
-      maxEntrySize: 1024 * 1024 * 100, // 100 MiB
+      maxEntrySize: 1024 * 1024 * 100,
     }),
-    cacheByDefault: 600, // 10 minutes
+    cacheByDefault: 600,
   })
 );
 
-function calculateRetryAfterHeader(retryAfter: string) {
-  const current = Date.now();
-  return new Date(retryAfter).getTime() - current;
+function parseRetryAfterMs(retryAfter: string): number {
+  const seconds = Number(retryAfter);
+  return Number.isNaN(seconds) ? new Date(retryAfter).getTime() - Date.now() : seconds * 1e3;
 }
 
 export class ResponseError<T extends UndiciResponseData | Response> extends Error {
   readonly code: number;
   readonly statusCode: number;
 
+  // eslint-disable-next-line sukka/unicorn/custom-error-definition -- builds its message from the response; callers pass (res, url, ...details)
   constructor(public readonly res: T, public readonly url: string, ...args: unknown[]) {
     const statusCode = 'statusCode' in res ? res.statusCode : res.status;
     super('HTTP ' + statusCode + ' ' + args.map(_ => inspect(_)).join(' '));
 
-    // eslint-disable-next-line sukka/unicorn/custom-error-definition -- deliberatly use previous name
-    this.name = this.constructor.name;
+    this.name = 'ResponseError';
     this.res = res;
     this.code = statusCode;
     this.statusCode = statusCode;

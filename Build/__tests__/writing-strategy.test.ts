@@ -6,6 +6,7 @@ import { LoonRuleSet } from '../core/output/writing-strategy/loon';
 import { SingboxSource } from '../core/output/writing-strategy/singbox';
 import { SurgeRuleSet } from '../core/output/writing-strategy/surge';
 import { CANONICAL_RULE_TYPES, RULE_SUPPORT_MATRIX } from '../core/output/rule-support-matrix';
+import { normalizeProtocol } from '../core/output/writing-strategy/base';
 
 function parseSingbox(strategy: SingboxSource) {
   assert.ok(strategy.content, 'sing-box content should be present');
@@ -138,7 +139,7 @@ describe('writing strategies', () => {
     const singbox = new SingboxSource();
     singbox.writeGeoip(new Set(['US']));
     singbox.writeIpAsns(new Set(['64512']));
-    singbox.writeProtocols(new Set(['TCP']));
+    singbox.writeProtocols(new Set([normalizeProtocol('TCP')]));
     assert.deepEqual(singbox.ruleDropSummary.unsupported, {
       GEOIP: 1, 'IP-ASN': 1, PROTOCOL: 1,
     });

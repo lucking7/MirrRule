@@ -13,22 +13,17 @@ export interface RuleDropSummary {
 
 /** Conversion losses that the drop summary does not cover: dropped values and ignored modifiers. */
 export interface RuleConversionLosses {
-  /** Keyed by `TYPE:value`, for values of a supported type that the platform cannot express. */
-  droppedValues: Record<string, number>;
-  /** Modifiers such as no-resolve that the platform output cannot carry. */
+  droppedValues: Record<`${CanonicalRuleType}:${string}`, number>;
   ignoredModifiers: Record<string, number>;
 }
 
-/**
- * The class is not about holding rule data, instead it determines how the
- * date is written to a file.
- */
+declare const normalizedProtocolBrand: unique symbol;
+export type NormalizedProtocol = string & { readonly [normalizedProtocolBrand]: true };
+export const normalizeProtocol = (value: string): NormalizedProtocol => value.toUpperCase() as NormalizedProtocol;
+
 export abstract class BaseWriteStrategy {
   public abstract readonly platform: RulePlatform;
 
-  /**
-   * Normalize Surge rule format - standardize comma-separated format
-   */
   protected static normalizeSurgeRule(rule: string): string {
     const trimmed = rule.trim();
     if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('!') || !trimmed.includes(',')) {
@@ -37,9 +32,6 @@ export abstract class BaseWriteStrategy {
     return trimmed.split(',').map(part => part.trim()).join(',');
   }
 
-  /**
-   * Write CIDR rules with optional no-resolve parameter
-   */
   protected writeCidrRules(
     result: string[],
     cidrs: string[],
@@ -54,8 +46,8 @@ export abstract class BaseWriteStrategy {
   private readonly dropSummary: RuleDropSummary = { unsupported: {}, malformed: 0, unknown: {} };
   private readonly losses: RuleConversionLosses = { droppedValues: {}, ignoredModifiers: {} };
 
-  protected recordDroppedValue(type: string, value: string, count = 1): void {
-    const key = `${type}:${value}`;
+  protected recordDroppedValue(type: CanonicalRuleType, value: string, count = 1): void {
+    const key: `${CanonicalRuleType}:${string}` = `${type}:${value}`;
     this.losses.droppedValues[key] = (this.losses.droppedValues[key] ?? 0) + count;
   }
 
@@ -118,7 +110,6 @@ export abstract class BaseWriteStrategy {
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- platform hook, overridden by writers that require validation
   validateForPublication(): void { return undefined; }
 
-  // Other platforms have no equivalent of Surge RULE-SET extended domain matching.
   // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- platform hook, only Surge changes domain matcher behavior
   setExtendedDomainMatching(_enabled: boolean): void { return undefined; }
 
@@ -140,7 +131,7 @@ export abstract class BaseWriteStrategy {
   abstract writeSourceIpCidrs(sourceIpCidr: string[]): void;
   abstract writeSourcePorts(port: Set<string>): void;
   abstract writeDestinationPorts(port: Set<string>): void;
-  abstract writeProtocols(protocol: Set<string>): void;
+  abstract writeProtocols(protocol: Set<NormalizedProtocol>): void;
   writeOtherRules(rules: string[]): void {
     for (const rule of rules) {
       const trimmed = rule.trim();
@@ -154,7 +145,6 @@ export abstract class BaseWriteStrategy {
     }
   }
 
-  /** A failed child rejects its whole expression; deleting it would change matching semantics. */
   protected convertSupportedLogicalRule(rule: string, stripPolicy = true, depth = 0): string | null {
     const fields = splitLogicalFields(rule);
     if (fields === null || fields.length < 2 || depth > 64) {

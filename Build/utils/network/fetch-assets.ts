@@ -11,13 +11,14 @@ import { getTextEncodingFromHeaders } from './charset';
 import { assertRuleTextResponse } from './rule-text-response';
 import { getSourceDownloadObserver } from '../../lib/output-audit';
 
-class CustomAbortError extends Error {
-  // eslint-disable-next-line sukka/unicorn/custom-error-definition -- intentionally mimics built-in AbortError
+class AbortError extends Error {
   public readonly name = 'AbortError';
   public readonly digest = 'AbortError';
 }
 
-const reusedCustomAbortError = new CustomAbortError();
+const reusedAbortError = new AbortError();
+
+const fallbackStaggerDelayMs = (fallbackIndex: number) => 200 + (fallbackIndex + 1) * 400;
 
 function pushUnique(items: string[], item: string): void {
   if (!items.includes(item)) {
@@ -25,14 +26,12 @@ function pushUnique(items: string[], item: string): void {
   }
 }
 
-/** Which configured URL produced the accepted response; reported from the same download. */
 export interface FetchAssetsSelection {
   /** The configured primary or fallback URL, never the proxy-prefixed request URL. */
   sourceUrl: string;
-  /** -1 for the primary URL, otherwise the index in fallbackUrls. */
-  fallbackIndex: number;
+  /** Index in fallbackUrls, or null when the primary URL produced the response. */
+  fallbackIndex: number | null;
   viaProxy: boolean;
-  /** HTTP Age header in seconds when present. */
   responseAgeSeconds: number | null;
   /** sha256 of the response body bytes before decoding and line cleaning. */
   rawContentSha256: string;
@@ -76,26 +75,24 @@ export async function fetchAssets(
   onSelected: FetchAssetsObserver | undefined = getSourceDownloadObserver()
 ) {
   const controller = new AbortController();
-  const origins = new Map<string, { sourceUrl: string; fallbackIndex: number }>();
+  const origins = new Map<string, { sourceUrl: string; fallbackIndex: number | null }>();
   let selectionReported = false;
 
-  const createFetchFallbackPromise = async (url: string, index: number) => {
-    if (index >= 0) {
-      // To avoid wasting bandwidth, we will wait for a few time before downloading from the fallback URL.
+  const createFetchFallbackPromise = async (url: string, index: number | null) => {
+    if (index !== null) {
       try {
-        await waitWithAbort(200 + (index + 1) * 400, controller.signal);
+        await waitWithAbort(fallbackStaggerDelayMs(index), controller.signal);
       } catch {
         console.log(picocolors.gray('[fetch cancelled early]'), picocolors.gray(url));
-        throw reusedCustomAbortError;
+        throw reusedAbortError;
       }
     }
     if (controller.signal.aborted) {
       console.log(picocolors.gray('[fetch cancelled]'), picocolors.gray(url));
-      throw reusedCustomAbortError;
+      throw reusedAbortError;
     }
     const res = await $$fetch(url, { signal: controller.signal, ...defaultRequestInit });
 
-    // Pass-through taps record the raw digest and pre-cleaning line counts of this same response.
     const rawHash = createHash('sha256');
     const rawLineCounter = new RawLineCounter();
     let linesAfterSplit = 0;
@@ -130,7 +127,6 @@ export async function fetchAssets(
     }
     assertRuleTextResponse(res, url, arr);
 
-    // Only the first accepted response reports provenance; later candidates are aborted.
     if (onSelected && !selectionReported) {
       selectionReported = true;
       const origin = origins.get(url);
@@ -159,7 +155,7 @@ export async function fetchAssets(
   const candidates: string[] = [];
   for (const candidate of buildProxyUrlCandidates(url, { preferDirect: true })) {
     pushUnique(candidates, candidate);
-    if (!origins.has(candidate)) origins.set(candidate, { sourceUrl: url, fallbackIndex: -1 });
+    if (!origins.has(candidate)) origins.set(candidate, { sourceUrl: url, fallbackIndex: null });
   }
 
   for (const [fallbackIndex, fallbackUrl] of (fallbackUrls ?? []).entries()) {
@@ -170,7 +166,7 @@ export async function fetchAssets(
   }
 
   const [primaryUrl, ...fallbackCandidates] = candidates;
-  const primaryPromise = createFetchFallbackPromise(primaryUrl, -1);
+  const primaryPromise = createFetchFallbackPromise(primaryUrl, null);
 
   if (fallbackCandidates.length === 0) {
     return primaryPromise;

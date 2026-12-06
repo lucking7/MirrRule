@@ -1,11 +1,9 @@
 import { appendSetElementsToArray } from 'foxts/append-set-elements-to-array';
 import { BaseWriteStrategy } from './base';
+import type { NormalizedProtocol } from './base';
 import { withBannerArray } from '../../../lib/misc';
 import { RuleLineUtils } from '../../../utils/validation/validators';
 
-/**
- * Loon规则集输出策略
- */
 export class LoonRuleSet extends BaseWriteStrategy {
   public readonly platform = 'loon' as const;
 
@@ -89,7 +87,7 @@ export class LoonRuleSet extends BaseWriteStrategy {
     appendSetElementsToArray(this.result, destPorts, i => `DEST-PORT,${i}`);
   }
 
-  writeProtocols(protocols: Set<string>): void {
+  writeProtocols(protocols: Set<NormalizedProtocol>): void {
     appendSetElementsToArray(this.result, protocols, i => `PROTOCOL,${i}`);
   }
 }

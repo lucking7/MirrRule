@@ -7,7 +7,8 @@ import type { Span } from '../trace';
 import { HostnameSmolTrie } from '../utils/data-structures/trie';
 import { nullthrow } from 'foxts/guard';
 import { createRetrieKeywordFilter as createKeywordFilter } from 'foxts/retrie';
-import type { BaseWriteStrategy, RuleConversionLosses, RuleDropSummary } from '../core/output/writing-strategy/base';
+import type { BaseWriteStrategy, NormalizedProtocol, RuleConversionLosses, RuleDropSummary } from '../core/output/writing-strategy/base';
+import { normalizeProtocol } from '../core/output/writing-strategy/base';
 import type { RulePlatform } from '../core/output/rule-support-matrix';
 import { normalizeRuleType } from '../core/output/rule-support-matrix';
 import { SingboxSource } from '../core/output/writing-strategy/singbox';
@@ -92,7 +93,7 @@ export class EnhancedFileOutput {
   private readonly sourceIpOrCidr = new Set<string>();
   private readonly sourcePort = new Set<string>();
   private readonly destPort = new Set<string>();
-  private readonly protocol = new Set<string>();
+  private readonly protocol = new Set<NormalizedProtocol>();
   private readonly otherRules: string[] = [];
 
   private title: string | null = null;
@@ -388,7 +389,7 @@ export class EnhancedFileOutput {
 
       case 'protocol': {
         const value = processedRule.split(',')[1]?.trim();
-        if (value) this.protocol.add(value.toUpperCase());
+        if (value) this.protocol.add(normalizeProtocol(value));
         else this.otherRules.push(processedRule);
         break;
       }
