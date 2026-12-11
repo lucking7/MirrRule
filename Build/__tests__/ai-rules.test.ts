@@ -197,7 +197,14 @@ test('publishes aggregate and provider AI rules with their original IP matching 
     'maps.googleapis.com',
     'meta.ai.test',
   ];
-  const suffixes = ['claude.ai', 'openai.com', 'anthropic.com', 'intercom.io'];
+  const suffixes = [
+    'ampcode.com',
+    'onamp.dev',
+    'claude.ai',
+    'openai.com',
+    'anthropic.com',
+    'intercom.io',
+  ];
   const nonIpRules = [
     ...domains.map(domain => `DOMAIN,${domain}`),
     ...suffixes.map(domain => `DOMAIN-SUFFIX,${domain}`),

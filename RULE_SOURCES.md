@@ -61,6 +61,8 @@ Google 的 IP 来源：MetaCubeX `geoip/google` 在 2026-11-23 约有 2781 万�
 
 AI 保留 Sukka、dler 来源（2026-11-10 起不再合并已停止维护的 ConnersHua/RuleGo；去掉的 17 条中包括 `www.bing.com`、`apps.mzstatic.com`、`gateway.icloud.com`、`api.statsig.com` 等非 AI 专用的宽泛条目，以及让整个规则集带上 `extended-matching` 的 4 行），并使用 Meta `category-ai-!cn.list` 文本输入，补充 Sukka `List/ip/ai.conf`。2026-10-18 起不再合并 blackmatrix7 `OpenAI`（它曾替换 Kelee AI）：其中的 OpenAI 域名都已在 `category-ai-!cn` 中，独有的只是 `stripe.com`、`auth0.com`、`sentry.io` 等多个网站共用的第三方服务、Vultr 的整个 ASN（AS20473）和 2 个 DigitalOcean IP。PrimeVideo 不使用整个 Amazon 分类。上述分类与 Kelee 的覆盖范围不完全相同，尤其 WeChat 的 keyword 与 IPv6、不同来源的分类粒度可能影响客户端分流，迁移者应实测自己的应用。
 
+2026-12-11 聚合 `ai` 按 [Amp 官方客户端网络要求](https://ampcode.com/security#client-security) 补充 `ampcode.com` 和 `onamp.dev` 两个后缀，覆盖认证、更新、WebSocket、Tunnel 与 portals；共享的 `storage.googleapis.com` 等依赖不绑定 AI 策略。未找到可靠的 Amp 专用公开 GitHub non-IP/IP 规则。[官方 egress IP](https://ampcode.com/docs/egress-ips) 是 Amp 服务器访问用户服务的源地址，不是客户端连接 Amp 的目标地址。当日 DoH 实测的 Amp 入站地址分布于 GCP 共享网段，WorkOS 认证还使用 Cloudflare；官方未发布专属入站 CIDR，因此不把手写 `/32` 或云厂商父段加入 `ip` 分版。
+
 Surge 与 Loon 保留 `.list`，Clash 输出 classical `.txt`，sing-box 输出 `.json`。转换先处理 `DOMAIN`、`DOMAIN-SUFFIX` 等标准规则，再把裸域名、`+.`、`full:`、`domain:`、`keyword:` 与裸 IPv4/IPv6 CIDR 转成内部规则。数字开头的合法域名（如 `2mdn.net`）不再误删；CIDR 必须通过现有 IP validator。纯数字、无前缀 IP、超出范围的 CIDR 会被丢弃。服务规则移除上游 policy，IP 类添加 `no-resolve`。平台不支持的规则按既有 writer 行为丢弃，不能认为四个平台语义完全相同。
 
 不读取二进制 `.mrs`、`.srs`。当前配置使用文本来源。sing-box JSON 输入接受 version 1/2 的 `domain`、`domain_suffix`、`domain_keyword` 和 `ip_cidr` 字符串或数组，以及 `type: "default"`、`invert: false`。遇到端口、logical、`invert: true`、正则等未支持字段时拒绝整个来源，不能通过丢弃字段扩大匹配范围。空 `rules` 数组受 `allowEmpty` 控制，空规则对象始终拒绝。

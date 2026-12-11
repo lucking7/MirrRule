@@ -288,6 +288,7 @@ export const specialRules: SpecialRuleConfig[] = [
       'https://github.com/dler-io/Rules/raw/main/Surge/Surge%203/Provider/AI%20Suite.list',
       // Use Meta's text geosite format; the JSON path cannot preserve every field.
       `${META_RULES}/geosite/category-ai-!cn.list`,
+      require.resolve('../assets/amp-domains.ts'),
       ...ANTHROPIC_IP_SOURCES,
     ],
     defaultPolicy: null, // 无策略，纯RULE-SET格式
