@@ -7,6 +7,7 @@ import { createSourceInventory } from './lib/source-inventory';
 import type { SourceInventoryEntry, SourceRole } from './lib/source-inventory';
 import { ruleGroups, specialRules } from './lib/rule-sources';
 import { MIRROR_GROUPS } from './integration/mirror-sync/mirror-config';
+import { LOON_ADBLOCK_PLUGINS, XING9_SUBSCRIPTIONS } from './integration/plugin-converter/github-plugins';
 import { UA_MIRROR, UA_SURGE_MAC } from './constants/user-agents';
 import { applyProxyIfNeeded } from './utils/network/proxy';
 import { redactUrl } from './utils/network/url-redaction';
@@ -98,7 +99,9 @@ export function domainCheckExitCode(report: SourceHealthReport): number {
 
 export const validateDomainAlive = task(require.main === module, __filename)(async () => {
   const outputPath = path.resolve(process.argv[2] ?? 'source-health-report.json');
-  const inventory = createSourceInventory(ruleGroups, specialRules, MIRROR_GROUPS);
+  const inventory = createSourceInventory(ruleGroups, specialRules, MIRROR_GROUPS, [
+    ...LOON_ADBLOCK_PLUGINS.map(plugin => plugin.url), ...XING9_SUBSCRIPTIONS,
+  ]);
   console.log(picocolors.cyan(`[Source Health] Checking ${inventory.length} configured network sources...`));
   const report = await checkSources(inventory);
   await writeHealthReport(outputPath, report);

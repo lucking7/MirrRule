@@ -165,7 +165,8 @@ describe('designated DNS policy module', () => {
       const tencentUrl = 'https://hub.kelee.one/plugins/Tencent_Video_remove_ads.lpx';
       const easyBikeUrl = 'https://kelee.one/Tool/Loon/Lpx/EasyBike_remove_ads.lpx';
       const otherTencentUrl = 'https://plugins.test/Tencent_Video_remove_ads.lpx';
-      let catalog = [dnsUrl, tencentUrl, easyBikeUrl, otherTencentUrl];
+      const loonBase = 'https://raw.githubusercontent.com/devchristian1337/loon-plugins/refs/heads/main/Plugins/';
+      let catalog = [dnsUrl, tencentUrl, easyBikeUrl, otherTencentUrl, loonBase + 'X.lpx'];
       let dnsResponse = dnsSource;
       const requests = [];
       function replaceModule(filename, exports) {
@@ -211,9 +212,17 @@ describe('designated DNS policy module', () => {
         assert.equal(active.some(plugin => plugin.url === tencentUrl), false);
         assert.equal(active.some(plugin => plugin.url === easyBikeUrl), true);
         assert.equal(active.some(plugin => plugin.url === otherTencentUrl), true);
+        assert.deepEqual(active.filter(plugin => plugin.url.startsWith(loonBase)).map(plugin => plugin.url).sort(),
+          [loonBase + 'Tinder.lpx', loonBase + 'X.lpx']);
+        assert.equal(active.some(plugin => plugin.url.includes('/xingjiu29/')), false);
         const provenance = JSON.parse(fs.readFileSync(path.join(directory, '.cache/plugin-provenance.json'), 'utf8'));
-        assert.equal(provenance.listCount, 4);
+        assert.equal(provenance.listCount, 5);
         catalog = [dnsUrl, tencentUrl];
+        const listPath = require.resolve(path.join(converterDirectory, 'plugin-list.ts'));
+        replaceModule(listPath, {
+          ...require(listPath),
+          getPluginList: async () => (await getPluginList()).filter(plugin => !plugin.url.startsWith(loonBase)),
+        });
         const { convertAndMirrorPlugins } = require(path.join(converterDirectory, 'index.ts'));
         const first = await convertAndMirrorPlugins(false, false);
         const dns = first.find(result => result.sourceUrl === dnsUrl);

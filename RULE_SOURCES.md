@@ -175,6 +175,13 @@ CloudMounter 的规则包含 AND、`PROCESS-NAME,*CloudMounter`、`SRC-IP` 和�
 
 实网健康检查为 111/111 ok，0 dead、0 unknown。使用远端当前 132 条持久状态的本地副本执行真实 updater，得到 111 条现役状态，移除 23 个旧 ID、新建 2 个 ID，现役告警为 0。此验证没有写远端状态分支或操作 Issue；正式清理在合并后的下次完整定时检查执行。报告与构建日志保存在 `/tmp/mirrrule-sukka-*-20261007.*`。
 
+## 可选的 GitHub 插件
+
+[插件清单](Build/integration/plugin-converter/github-plugins.ts)仅选取现有订阅没有覆盖的功能，独立订阅见 [README](README.md#optional-ad-filters)。手动来源检查会探测这十个入口，不代表客户端功能验证。它们不参加 All-in-One Pro 合并。
+
+- [devchristian1337](https://loon-plugins.vercel.app/) 的 X 网页版和 Tinder 只改写特定接口，走现有转换、镜像和发布流程。两个转换器都把开关写成查询字符串，镜像时只对 X 脚本转成上游所需的对象。模块和脚本均附上游 MIT 许可。未选重复的音视频插件、付费解锁和含跨应用拦截规则的 Badoo。
+- [XinG9](https://xingjiu29.github.io/XinG9/) 的八个原生 Surge 模块只链接上游。未找到再分发授权，作者也有[传播限制](https://t.me/XinG9102)，不要放入转换、镜像或合并配置。肯德基上游提示影响大神卡，1688 会影响淘宝域名，暂不收录。
+
 ## TutuBetterRules 的方法与本项目接入
 
 [TutuBetterRules](https://github.com/bunizao/TutuBetterRules) 主要从 GitHub 同步 [Mirrored](https://github.com/bunizao/Mirrored) 的成品。Mirrored 直连时使用 `Surge Mac/2985` 等 UA，命中 `proxy_hosts` 后再走配置的 Worker；目录由 cloudscraper 经 Worker 获取。它当前也经常拿到 403 并跳过插件转换、保留旧文件，不能作为 Kelee 可用的证明。

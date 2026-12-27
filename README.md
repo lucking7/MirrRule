@@ -206,6 +206,23 @@ Apple subscriptions are available both separately and in `apple`. Keep `apple_in
 
 Mirrored Surge modules from [iRingo](https://github.com/NSRingo), [DualSubs](https://github.com/DualSubs), [BiliUniverse](https://github.com/BiliUniverse), and [GetSomeFries](https://github.com/VirgilClyne/GetSomeFries) (ASN China, DNS, General) are available under `Mirror/`.
 
+### Optional ad filters
+
+Subscribe separately in Surge. These filters require HTTPS decryption and do not change All-in-One Pro. Review the hostnames, rules and scripts before trusting a module.
+
+MirrRule converts two [devchristian1337 Loon plugins](https://loon-plugins.vercel.app/) and mirrors their scripts under the [MIT license](https://github.com/devchristian1337/loon-plugins/blob/main/LICENSE):
+
+| Subscription | Scope |
+|---|---|
+| [X AdBlock](https://nrrule.pages.dev/Modules/Converted/X%20AdBlock.sgmodule) | Home timeline ads on x.com in Safari or the Home Screen web app. The native X app is unsupported. Follow suggestions and message prompts stay visible by default. |
+| [Tinder AdBlock](https://nrrule.pages.dev/Modules/Converted/Tinder%20AdBlock.sgmodule) | Card ads and subscription prompts on `api.gotinder.com`. Does not unlock paid features. |
+
+The following links subscribe **directly to [XinG9](https://xingjiu29.github.io/XinG9/)**. The author controls updates and [asks that the plugins not be distributed in mainland China](https://t.me/XinG9102). MirrRule checks link availability in the manual source health workflow and does not copy these modules or scripts.
+
+- Food and shopping: [必胜客](https://raw.githubusercontent.com/xingjiu29/PizzaHut/main/PizzaHut.sgmodule), [大润发优鲜](https://raw.githubusercontent.com/xingjiu29/RT-MART/main/RT-MART.sgmodule).
+- Local services and tickets: [大众点评](https://raw.githubusercontent.com/xingjiu29/Dianping/main/Dianping.sgmodule), [猫眼](https://raw.githubusercontent.com/xingjiu29/Maoyan/main/Maoyan.sgmodule). Both intercept `mapi.dianping.com`; avoid stacking them.
+- Hotels: [亚朵](https://raw.githubusercontent.com/xingjiu29/Atour/main/Atour.sgmodule), [希尔顿](https://raw.githubusercontent.com/xingjiu29/Hilton/main/Hilton.sgmodule), [首旅如家](https://raw.githubusercontent.com/xingjiu29/BTG-Homeinns/main/BTG-Homeinns.sgmodule), [锦江荟](https://raw.githubusercontent.com/xingjiu29/Jin-Jiang-Hotels/main/Jin%20Jiang%20Hotels.sgmodule).
+
 ## Retired Subscriptions
 
 Deprecated and retired files are recorded in one registry, `Build/lib/artifact-lifecycle.ts`, and published as `Internal/artifact-lifecycle.json` with the reason, evidence and any replacement. A deprecated file is still published for compatibility; a retired file is removed from every build, cache restoration, retained directory and rollback candidate, and is not published again. A replacement is a note for manual migration; old URLs are not redirected. Retiring an entire ruleset covers all its published paths. Browser responses require revalidation; publication checks use the original URLs, including retired paths, without cache-busting queries.

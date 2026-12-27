@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { describe, it } from 'node:test';
+import { runInNewContext } from 'node:vm';
 
 import { applyScriptMirrorMap } from '../integration/plugin-converter';
 import { extractScriptUrls, validateScriptPreservation } from '../integration/plugin-converter/script-extractor';
@@ -26,6 +27,26 @@ function response(content: string, status = 200) {
 }
 
 describe('plugin script mirroring', () => {
+  it('passes Surge switches to X as Loon arguments without adapting unrelated scripts', async t => {
+    const outputDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'mirrrule-x-'));
+    t.after(() => fs.rmSync(outputDirectory, { recursive: true, force: true }));
+    const url = 'https://raw.githubusercontent.com/devchristian1337/loon-plugins/refs/heads/main/Scripts/X/x-adblock.js';
+    const other = url.replace('devchristian1337', 'other');
+    const source = '$done(JSON.stringify($argument));';
+    const { urlMap } = await mirrorScripts([script(url), script(other)], 2, {
+      outputDirectory, metadataPath: path.join(outputDirectory, 'metadata.json'), fetchFn: () => response(source),
+    });
+    const read = (key: string) => fs.readFileSync(path.join(outputDirectory, path.basename(urlMap[key])), 'utf8');
+    assert.equal(read(other), source);
+    assert.match(read(url), /Copyright \(c\) 2025-2026 devchristian1337/);
+    let args = '';
+    runInNewContext(read(url), {
+      $argument: 'remove_promoted="false"&remove_who_to_follow="true"',
+      $done(value: string) { args = value; },
+    });
+    assert.deepEqual(JSON.parse(args), { remove_promoted: 'false', remove_who_to_follow: 'true' });
+  });
+
   it('requires both legacy and Loon v2 source scripts to survive conversion', () => {
     const source = `#!name=sample\n[Script]\nhttp-response ^https://one script-path=${firstUrl}\nresponse if \u0024{url} == "https://two" then script("${secondUrl}") with requires_body=true\n# response then script("https://ignored.test/example.js")\n`;
     assert.match(validateScriptPreservation(source, '#!name=sample\n[MITM]\nhostname=one') ?? '', /dropped 2/);

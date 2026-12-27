@@ -1,11 +1,22 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, it } from 'node:test';
 import { GOOGLE_CLOUD_IP_RANGES_URL, GOOGLE_IP_RANGES_URL } from '../lib/primary-ip-sources';
 import { createSourceInventory } from '../lib/source-inventory';
 import { ruleGroups, specialRules } from '../lib/rule-sources';
 import { MIRROR_GROUPS } from '../integration/mirror-sync/mirror-config';
+import { XING9_SUBSCRIPTIONS } from '../integration/plugin-converter/github-plugins';
 
 describe('structured source inventory', () => {
+  it('checks the exact XinG9 subscriptions advertised in the README', () => {
+    const readme = readFileSync(path.resolve(__dirname, '../../README.md'), 'utf8');
+    const links = readme.match(/https:\/\/raw\.githubusercontent\.com\/xingjiu29\/[^)\s]+\.sgmodule/g);
+    const entries = createSourceInventory([], [], [], XING9_SUBSCRIPTIONS);
+    assert.deepEqual(new Set(entries.map(entry => entry.url)), new Set(links));
+    assert.ok(entries.length && entries.every(entry => entry.role === 'plugin' && entry.requestProfile === 'github-raw'));
+  });
+
   it('enumerates every network source role in stable order', () => {
     const inventory = createSourceInventory(
       [{ name: 'rules', files: [{ path: 'x', url: 'https://primary.test/a', fallbackUrls: ['https://fallback.test/a'] }] }],

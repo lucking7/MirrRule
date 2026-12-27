@@ -19,6 +19,7 @@ import { updatePluginMetadata } from './provenance';
 import { writeFileAtomic } from '../../lib/atomic-file';
 import { SCRIPT_MIRROR_LOCATION } from './script-location';
 import { isUnavailableFailure, isUnavailableStatus } from './upstream-failure';
+import { LOON_PLUGINS_BASE, LOON_PLUGINS_LICENSE } from './github-plugins';
 
 // CommonJS 中的 __dirname 直接可用
 
@@ -185,6 +186,17 @@ async function downloadScript(
       console.log(picocolors.red(`[Mirror] ✗ ${candidate.source}: Invalid JavaScript response`));
       unavailable = false;
       continue;
+    }
+
+    if (script.originalUrl.startsWith(`${LOON_PLUGINS_BASE}/Scripts/`)) {
+      let body = content.toString('utf8');
+      if (script.originalUrl === `${LOON_PLUGINS_BASE}/Scripts/X/x-adblock.js`) {
+        // Both converters send key="true"&key="false". X expects a Loon argument object.
+        body = `(function ($argument) {\n${body}\n})(typeof $argument === 'string' && $argument.includes('=')
+  ? Object.fromEntries($argument.replace(/"/g, '').split('&').map(pair => pair.split('=')))
+  : typeof $argument === 'undefined' ? {} : $argument);`;
+      }
+      content = Buffer.from(`/* ${LOON_PLUGINS_LICENSE} */\n${body}`);
     }
 
     const digest = createHash('sha256').update(content).digest('hex');

@@ -15,6 +15,8 @@ import { buildClassifiedProxyUrlCandidates } from '../../utils/network/proxy';
 import type { ProxyUrlCandidate } from '../../utils/network/proxy';
 import { updatePluginMetadata } from './provenance';
 import { getPluginRetirementReason } from './plugin-policy';
+import { LOON_ADBLOCK_PLUGINS } from './github-plugins';
+import { canonicalPluginSourceUrl } from './plugin-identity';
 
 /**
  * 插件列表 URL（可通过环境变量覆盖）
@@ -62,6 +64,7 @@ const EXTRA_PLUGINS: PluginInfo[] = [
     extension: 'module',
     useNativeSurge: true,
   },
+  ...LOON_ADBLOCK_PLUGINS,
 ];
 
 /**
@@ -257,11 +260,8 @@ export async function getPluginList(observe?: (attempt: CatalogAttempt) => void)
     }
   }
 
-  // 添加额外插件
-  if (EXTRA_PLUGINS.length > 0) {
-    console.log(picocolors.cyan(`[Plugin List] Adding ${EXTRA_PLUGINS.length} extra plugins`));
-    plugins.push(...EXTRA_PLUGINS);
-  }
+  const listed = new Set(plugins.map(plugin => canonicalPluginSourceUrl(plugin.url)));
+  plugins.push(...EXTRA_PLUGINS.filter(plugin => !listed.has(plugin.url)));
 
   console.log(picocolors.green(`[Plugin List] Total: ${plugins.length} plugins`));
 

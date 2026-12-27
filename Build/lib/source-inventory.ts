@@ -4,7 +4,7 @@ import { getBranchFileUrl } from '../integration/mirror-sync/sync-engine';
 import type { MirrorGroup } from '../integration/mirror-sync/sync-engine';
 import { redactUrl } from '../utils/network/url-redaction';
 
-export type SourceRole = 'primary' | 'fallback' | 'special-source' | 'mirror-repository';
+export type SourceRole = 'primary' | 'fallback' | 'special-source' | 'mirror-repository' | 'plugin';
 type SourceRequestProfile = 'rule' | 'github-release' | 'github-raw';
 
 export interface SourceInventoryEntry {
@@ -31,10 +31,12 @@ function isNetworkSource(source: string): boolean {
 export function createSourceInventory(
   ruleGroups: readonly RuleGroup[],
   specialRules: readonly SpecialRuleConfig[],
-  mirrorGroups: readonly MirrorGroup[]
+  mirrorGroups: readonly MirrorGroup[],
+  githubPlugins: readonly string[] = []
 ): SourceInventoryEntry[] {
   const entries: SourceInventoryEntry[] = [];
 
+  for (const url of githubPlugins) add(entries, 'plugin', 'github-raw', url);
   for (const group of ruleGroups) {
     for (const file of group.files) {
       if (file.frozen) continue;

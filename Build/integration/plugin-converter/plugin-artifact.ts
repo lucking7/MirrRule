@@ -5,6 +5,7 @@ import { writeFileAtomic } from '../../lib/atomic-file';
 import { getErrorMessage } from '../../lib/misc';
 import { applyScriptMirrorMap } from './script-extractor';
 import { isRetiredPluginArtifact } from './plugin-policy';
+import { LOON_ADBLOCK_PLUGINS, LOON_PLUGINS_LICENSE } from './github-plugins';
 import type { ConversionResult } from './types';
 
 export interface PendingPluginArtifact {
@@ -38,7 +39,10 @@ export async function publishPluginArtifacts(
 
   for (const item of work) {
     if (!('content' in item)) continue;
-    const content = applyScriptMirrorMap(item.content, item.result.scripts, urlMap);
+    let content = applyScriptMirrorMap(item.content, item.result.scripts, urlMap);
+    if (LOON_ADBLOCK_PLUGINS.some(plugin => plugin.url === item.result.sourceUrl)) {
+      content += `\n# ${LOON_PLUGINS_LICENSE.replaceAll('\n', '\n# ')}\n`;
+    }
     rendered.set(item, content);
     if (!item.result.outputPath) continue;
     const outputPath = path.resolve(item.result.outputPath);
