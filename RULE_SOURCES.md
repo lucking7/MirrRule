@@ -177,7 +177,9 @@ CloudMounter 的规则包含 AND、`PROCESS-NAME,*CloudMounter`、`SRC-IP` 和�
 
 ## 可选的 GitHub 插件
 
-[插件清单](Build/integration/plugin-converter/github-plugins.ts)仅选取现有订阅没有覆盖的功能，独立订阅见 [README](README.md#optional-ad-filters)。手动来源检查会探测这十个入口，不代表客户端功能验证。它们不参加 All-in-One Pro 合并。
+[插件清单](Build/integration/plugin-converter/github-plugins.ts)仅选取现有订阅没有覆盖的功能，独立订阅见 [README](README.md#optional-ad-filters)。手动来源检查会探测这十个入口，不代表客户端功能验证。
+
+All-in-One Pro 默认开启 `x`、`dianping`、`maoyan`。`x` 使用本轮转换的 X AdBlock，保留 MIT 许可。后两项使用[仓库内的独立规则](Build/lib/module-merger/configs/builtins/)，不合并杏九的原版模块。大众点评只拦截开屏与推广请求；猫眼只匹配自身域名，由 Surge 直接加载[固定版本的上游脚本](https://github.com/xingjiu29/Maoyan/blob/0756e8154f3f995fa463d4e2420a5e4981610da2/Maoyan.js)，不改写共用的 `mapi.dianping.com` 请求。两项均不包含原版的全局网络拦截和完整界面精简功能。
 
 - [devchristian1337](https://loon-plugins.vercel.app/) 的 X 网页版和 Tinder 只改写特定接口，走现有转换、镜像和发布流程。两个转换器都把开关写成查询字符串，镜像时只对 X 脚本转成上游所需的对象。模块和脚本均附上游 MIT 许可。未选重复的音视频插件、付费解锁和含跨应用拦截规则的 Badoo。
 - [XinG9](https://xingjiu29.github.io/XinG9/) 的八个原生 Surge 模块只链接上游。未找到再分发授权，作者也有[传播限制](https://t.me/XinG9102)，不要放入转换、镜像或合并配置。肯德基上游提示影响大神卡，1688 会影响淘宝域名，暂不收录。

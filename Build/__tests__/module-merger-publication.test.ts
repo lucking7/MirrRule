@@ -35,6 +35,16 @@ function source(header: string, content: string) {
 }
 
 describe('module merger publication contracts', () => {
+  it('keeps the MIT notice when stripping ordinary source comments', async t => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mirrrule-notice-'));
+    t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+    const notice = '# MIT License\n# \n# Copyright (c) Example\n# Permission is hereby granted';
+    const { configPath } = fixture(directory, [`[Rule]\n# private note\nDOMAIN,ads.test,REJECT\n\n${notice}\n`]);
+    const { sgmodule } = await mergeModules(configPath, { dryRun: true });
+    assert.ok(sgmodule.includes(notice));
+    assert.ok(!sgmodule.includes('private note'));
+  });
+
   for (const contents of [[null], ['[Rule]\nDOMAIN,ads.example,REJECT', null]]) {
     it(`fails the CLI and preserves the old output when ${contents.length === 1 ? 'all' : 'some'} inputs are missing`, t => {
       const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mirrrule-merge-failure-'));

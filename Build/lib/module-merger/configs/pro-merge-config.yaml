@@ -267,6 +267,18 @@ modules:
     header: "滴滴出行去广告"
     id: didi
 
+  - url: "file://public/Modules/Converted/X AdBlock.sgmodule"
+    header: "X 网页版去广告"
+    id: x
+
+  - url: "file://./builtins/dianping.sgmodule"
+    header: "大众点评开屏与推广过滤"
+    id: dianping
+
+  - url: "file://./builtins/maoyan.sgmodule"
+    header: "猫眼去广告"
+    id: maoyan
+
 # 输出配置
 output:
   # 合并后的 .sgmodule 文件路径；其 [Rule] 段是唯一的规则输出

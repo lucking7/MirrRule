@@ -68,10 +68,13 @@ export async function mergeModules(
   const sourceByHeader = new Map(selectedModules.map(source => [source.header, source]));
   const sourceArguments = new Map<string, string>();
   const sourceDescriptions: string[] = [];
+  const notices = new Set<string>();
   let rulesDroppedForPolicy = 0;
 
   loaded.forEach(module => {
     const source = sourceByHeader.get(module.header)!;
+    const notice = /^# MIT License(?:\r?\n# .*)+/m.exec(module.content)?.[0];
+    if (notice) notices.add(notice);
     const { sections, defaults, argumentsDesc } = prepareModuleContent(module, config.options.stripComments);
     for (const [name, value] of defaults) {
       if (sourceArguments.has(name)) throw new Error(`参数名称冲突: ${name}`);
@@ -107,7 +110,7 @@ export async function mergeModules(
   const argumentsDesc = [_buildSwitchDescription(switches), ...sourceDescriptions].join(String.raw`\n\n`);
 
   // 4.1 构建模板头部额外信息（模块开关与源参数）
-  const headerExtraParts = [`#!arguments = ${argumentsLine}`, `#!arguments-desc = ${argumentsDesc}`];
+  const headerExtraParts = [`#!arguments = ${argumentsLine}`, `#!arguments-desc = ${argumentsDesc}`, ...notices];
 
   // 4.2 动态构建 sections body
   const sectionParts: string[] = [];
@@ -194,11 +197,16 @@ interface SwitchInfo {
   defaultOn: boolean
 }
 
+/** Checked-in filters are validated by the merge dry-run, not downloaded by the converter. */
+export function requiredPluginSources(modules: ModuleSource[]): ModuleSource[] {
+  return selectModuleSources(modules, {}).filter(source => !/^file:\/\/\.\/builtins\/[\w-]+\.sgmodule$/.test(source.url));
+}
+
 /* eslint-disable sukka/no-single-return -- helper functions use explicit early returns for readability */
 /**
  * 根据运行时选项筛选需要参与合并的模块
  */
-export function selectModuleSources(
+function selectModuleSources(
   modules: ModuleSource[],
   runtimeOptions: MergeRuntimeOptions
 ): ModuleSource[] {

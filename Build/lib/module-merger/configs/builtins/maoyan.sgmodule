@@ -1,0 +1,10 @@
+[Rule]
+DOMAIN,ad.maoyan.com,REJECT
+
+[Script]
+MaoyanAds = type=http-response, pattern=^https://api\.maoyan\.com/(?:operation/v[23]/queryAd|intelligent/opening-popup/query|media/activity/ad/[^?]+)\.json(?:\?|$), requires-body=1, script-path=https://raw.githubusercontent.com/xingjiu29/Maoyan/0756e8154f3f995fa463d4e2420a5e4981610da2/Maoyan.js
+MaoyanLaunch = type=http-response, pattern=^https://config\.maoyan\.com/api/(?:config/getOperates|alert/getUpdates)\.json(?:\?|$), requires-body=1, script-path=https://raw.githubusercontent.com/xingjiu29/Maoyan/0756e8154f3f995fa463d4e2420a5e4981610da2/Maoyan.js
+MaoyanShows = type=http-response, pattern=^https://yanchu\.maoyan\.com/myshow/ajax/(?:ad/detail|position/detail|tx/yellowStrip/query)(?:\?|$), requires-body=1, script-path=https://raw.githubusercontent.com/xingjiu29/Maoyan/0756e8154f3f995fa463d4e2420a5e4981610da2/Maoyan.js
+
+[MITM]
+hostname = %APPEND% api.maoyan.com, config.maoyan.com, yanchu.maoyan.com

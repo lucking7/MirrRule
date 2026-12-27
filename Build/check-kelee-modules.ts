@@ -7,7 +7,7 @@ import process from 'node:process';
 import { extractScriptUrls } from './integration/plugin-converter/script-extractor';
 import { getMirrorFilename, validateScriptContent } from './integration/plugin-converter/script-mirror';
 import type { ConversionResult } from './integration/plugin-converter/types';
-import { selectModuleSources } from './lib/module-merger';
+import { requiredPluginSources } from './lib/module-merger';
 import { loadMergeConfig } from './lib/module-merger/config-loader';
 
 type ReportEntry = Pick<ConversionResult, 'pluginName' | 'sourceId' | 'status' | 'upstreamUnavailable'> & { file?: string };
@@ -27,7 +27,7 @@ function digest(bytes: Uint8Array) {
 export async function verifyKeleeModules(reportPath: string, configPath = defaultConfig, root = process.cwd()) {
   const report = JSON.parse(await fs.readFile(reportPath, 'utf8')) as ConversionReport;
   const { config } = await loadMergeConfig(path.resolve(root, configPath));
-  const required = selectModuleSources(config.modules, {});
+  const required = requiredPluginSources(config.modules);
   assert.ok(report.schemaVersion === 1 && report.required && Array.isArray(report.results), 'Missing conversion results or merge dry-run evidence');
   assert.equal(path.resolve(root, report.required.config), path.resolve(root, configPath));
   assert.ok(required.length > 0 && report.required.ready === required.length, 'Incomplete required module selection');

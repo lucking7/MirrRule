@@ -51,6 +51,23 @@ function writeFixture(
 }
 
 describe('required plugin output readiness', () => {
+  it('requires checked-in filters to merge but only counts fresh plugin outputs', async t => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'mirrrule-builtins-'));
+    t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+    const { configPath } = writeFixture(directory, [
+      { url: 'file://converted.sgmodule', header: 'Converted' },
+      { url: 'file://./builtins/filter.sgmodule', header: 'Filter' },
+    ]);
+    const converted = path.join(directory, 'converted.sgmodule');
+    fs.writeFileSync(converted, '[Rule]\nDOMAIN,converted.test,REJECT');
+    const results = [conversionResult('Converted', 'ready', converted)];
+    await assert.rejects(verifyRequiredPluginOutputs(results, configPath), /Merge dry-run failed.*Filter/);
+    fs.mkdirSync(path.join(directory, 'builtins'));
+    fs.writeFileSync(path.join(directory, 'builtins/filter.sgmodule'), '[Rule]\nDOMAIN,filter.test,REJECT');
+    assert.equal(await verifyRequiredPluginOutputs(results, configPath), 1);
+    await assert.rejects(verifyRequiredPluginOutputs([], configPath), /not ready: Converted/);
+  });
+
   it('rejects a selected module missing from the current conversion outputs', async (t) => {
     const directory = fs.mkdtempSync(
       path.join(os.tmpdir(), 'mirrrule-plugin-readiness-'),

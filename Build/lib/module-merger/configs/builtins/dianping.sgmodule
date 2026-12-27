@@ -1,0 +1,6 @@
+[URL Rewrite]
+^https?://mapi\.dianping\.com/mapi/(?:operating/loadsplashconfig|mytabfeedpromote(?:v2)?)\.bin(?:\?|$) - reject
+^https?://mapi\.dianping\.com/mapi/useroperation/activity/visualpage/ - reject
+
+[MITM]
+hostname = %APPEND% mapi.dianping.com

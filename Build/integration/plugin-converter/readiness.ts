@@ -3,7 +3,7 @@ import path from 'node:path';
 import process from 'node:process';
 
 import { loadMergeConfig } from '../../lib/module-merger/config-loader';
-import { mergeModules, selectModuleSources } from '../../lib/module-merger';
+import { mergeModules, requiredPluginSources } from '../../lib/module-merger';
 import { resolveLocalModuleCandidates } from '../../lib/module-merger/module-loader';
 import { getErrorMessage } from '../../lib/misc';
 import type { ConversionResult } from './types';
@@ -56,7 +56,7 @@ export async function verifyRequiredPluginOutputs(
   configPath: string,
 ): Promise<number> {
   const { config, baseDir } = await loadMergeConfig(configPath);
-  const selected = selectModuleSources(config.modules, {});
+  const selected = requiredPluginSources(config.modules);
   if (!selected.length) throw new Error('Required plugin selection is empty');
 
   // `unmatched`: no current result names this output. A plugin that failed before conversion has

@@ -208,7 +208,15 @@ Mirrored Surge modules from [iRingo](https://github.com/NSRingo), [DualSubs](htt
 
 ### Optional ad filters
 
-Subscribe separately in Surge. These filters require HTTPS decryption and do not change All-in-One Pro. Review the hostnames, rules and scripts before trusting a module.
+[All-in-One Pro](https://nrrule.pages.dev/Modules/Merged/All-in-One-Pro.sgmodule) enables these three filters by default. Enter `#` in a filter's switch in Surge to disable it. The hostnames remain in the MITM list even when the filter is off. Avoid enabling a filter alongside its standalone subscription.
+
+| Switch | What the merged filter covers |
+|---|---|
+| `x` | X home timelines on the web, with the same settings as X AdBlock below. |
+| `dianping` | 大众点评 splash and promotional requests. No response scripts or changes to the feed layout. |
+| `maoyan` | 猫眼 ads, launch pop-ups and show promotions. Surge loads a [pinned XinG9 script](https://github.com/xingjiu29/Maoyan/blob/0756e8154f3f995fa463d4e2420a5e4981610da2/Maoyan.js) directly. |
+
+The merged Dianping and Maoyan filters use separate hosts and can run together. They do not include all the interface customizations of the standalone modules below. These filters require HTTPS decryption. Review the hostnames, rules and scripts before trusting a module.
 
 MirrRule converts two [devchristian1337 Loon plugins](https://loon-plugins.vercel.app/) and mirrors their scripts under the [MIT license](https://github.com/devchristian1337/loon-plugins/blob/main/LICENSE):
 
@@ -306,7 +314,7 @@ pnpm run build
 - `pnpm run knip` checks for unused code and dependencies.
 - `pnpm run build` builds the rule artifacts only (GEOIP download + rule processing + web index generation); mirror sync, plugin conversion and module merging are separate scripts (`sync-mirrors`, `convert-plugins`, `merge-modules`) orchestrated by CI. It downloads upstream assets and writes generated files under `public/**`, so only run it when you intend to produce those artifacts.
 
-Plugin conversion downloads and validates fresh inputs before serving them on loopback to Script-Hub. The CI container uses host networking and supports Loon v2; setup and local Linux instructions are in [MIGRATION.md](./MIGRATION.md#52-插件转换). The default CLI requires every conversion to be ready. CI explicitly verifies all enabled merge inputs against fresh ready results and dry-run merging; optional failures remain visible in its conversion report. Valid previous optional subscriptions and scripts are retained after fresh required modules pass merging.
+Plugin conversion downloads and validates fresh inputs before serving them on loopback to Script-Hub. The CI container uses host networking and supports Loon v2; setup and local Linux instructions are in [MIGRATION.md](./MIGRATION.md#52-插件转换). The default CLI requires every conversion to be ready. CI checks each selected converted input against fresh ready results, then dry-runs the merge with the checked-in filters. Optional failures remain visible in the conversion report. Valid previous optional subscriptions and scripts are retained after fresh required modules pass merging.
 
 Local Loon fallback retains five- or six-field cron expressions, including lists, ranges, steps and month/weekday aliases. Missing, invalid or locally unsupported expressions fail conversion instead of producing an unscheduled ready script. Release mirrors validate UTF-8, reject HTML error pages and check each platform format before atomic replacement; native modules receive structural checks rather than conversion-specific dependency comparisons.
 
@@ -322,7 +330,7 @@ Rules are deduplicated only within one module, so disabling one module never rem
 
 Imported parameters retain their defaults and descriptions under per-source names. Script names are unique across sources and within each source; Panel references follow the renamed scripts.
 
-The default merge configuration includes all 46 entries; each module's initial switch value follows `defaultOff`. Tencent Video has been removed from conversion and merging because its upstream explicitly discontinued maintenance; historical converted artifacts are also excluded from restoration and publication through the lifecycle registry (see [Retired Subscriptions](#retired-subscriptions)). The retired subscription filenames are reserved; an active replacement must use a different module name. EasyBike remains tracked because its upstream has no retirement notice, but its required `mobileconfig-gateway.js` returned HTML instead of JavaScript on 2026-12-27. This prevents a fresh EasyBike conversion without blocking the default merge. DiDi uses the switch `didi` and the current `滴滴去广告.sgmodule` filename.
+The default merge configuration includes 47 converted modules and two checked-in filters; each module's initial switch value follows `defaultOff`. Tencent Video has been removed from conversion and merging because its upstream explicitly discontinued maintenance; historical converted artifacts are also excluded from restoration and publication through the lifecycle registry (see [Retired Subscriptions](#retired-subscriptions)). The retired subscription filenames are reserved; an active replacement must use a different module name. EasyBike remains tracked because its upstream has no retirement notice, but its required `mobileconfig-gateway.js` returned HTML instead of JavaScript on 2026-12-27. This prevents a fresh EasyBike conversion without blocking the default merge. DiDi uses the switch `didi` and the current `滴滴去广告.sgmodule` filename.
 
 The downloaded GeoIP databases are checked for MMDB metadata and sampled record readability before replacement; see [the GeoIP validation contract](./RULE_SOURCES.md#下载的-geoip-库).
 

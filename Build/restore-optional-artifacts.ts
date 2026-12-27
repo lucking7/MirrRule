@@ -5,7 +5,7 @@ import path from 'node:path';
 import process from 'node:process';
 
 import { loadMergeConfig } from './lib/module-merger/config-loader';
-import { selectModuleSources } from './lib/module-merger';
+import { requiredPluginSources } from './lib/module-merger';
 import { resolveLocalModuleCandidates } from './lib/module-merger/module-loader';
 import { writeFileAtomic } from './lib/atomic-file';
 import { extractScriptUrls, validateScriptPreservation } from './integration/plugin-converter/script-extractor';
@@ -206,7 +206,7 @@ export async function restorePreviousOptionalArtifacts(
     throw new Error(`Preserved artifacts already recorded from ${existingProvenance.fromCommit}; refusing to mix ${options.fromCommit}`);
   }
   const { config, baseDir } = await loadMergeConfig(configPath);
-  const selected = selectModuleSources(config.modules, {});
+  const selected = requiredPluginSources(config.modules);
   if (!selected.length) throw new Error('Required module selection is empty');
   const convertedRoot = path.join(publicRoot, 'Modules', 'Converted');
   const scriptsRoot = path.join(publicRoot, 'Scripts');

@@ -48,7 +48,7 @@ Plugin conversions remain pending until every required script has a mirrored or 
 
 Script extraction retains the source URL. The publication URL is chosen from the completed mirror map after downloading or cache fallback, rather than stored before those outcomes are known.
 
-The standalone CLI requires every result to be `ready`. CI explicitly supplies the merge configuration and verifies every enabled input against the current ready results and dry-run merging. Optional failures remain failed in the conversion report; missing required inputs cannot be replaced by previous NRRule artifacts in a run that requested conversion.
+The standalone CLI requires every result to be `ready`. CI verifies selected plugin outputs against the current ready results, then dry-runs the entire merge. Inputs named `file://./builtins/<name>.sgmodule` are checked-in filters relative to the merge config. They must load and merge but have no conversion result or baseline copy. The dependency audit checks external scripts referenced by the merged output. Optional failures remain failed in the conversion report; missing required inputs cannot be replaced by previous NRRule artifacts in a run that requested conversion.
 
 ## CI task plan
 
