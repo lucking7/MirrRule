@@ -51,7 +51,10 @@ export const ARTIFACT_LIFECYCLE_REGISTRY: readonly ArtifactLifecycleRecord[] = [
     id: 'plugin:tencent-video-remove-ads',
     state: 'retired',
     paths: ['Modules/Converted/腾讯视频去广告.sgmodule', 'Modules/Converted/Tencent_Video_remove_ads.sgmodule'],
-    canonicalSources: ['https://kelee.one/Tool/Loon/Lpx/Tencent_Video_remove_ads.lpx'],
+    canonicalSources: [
+      'https://kelee.one/Tool/Loon/Lpx/Tencent_Video_remove_ads.lpx',
+      'https://hub.kelee.one/plugins/Tencent_Video_remove_ads.lpx',
+    ],
     reason: 'Upstream explicitly no longer maintains Tencent Video ad removal',
     evidence: 'Upstream plugin notice; README plugin conversion section',
   },

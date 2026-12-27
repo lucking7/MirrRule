@@ -31,7 +31,7 @@ import { publishPluginArtifacts } from './plugin-artifact';
 import { identifyPluginSource } from './plugin-identity';
 import { loadNativeSurgeModule } from './native-surge';
 import { PluginCatalogUnavailableError } from './readiness';
-import { DNS_POLICY_ARTIFACT, DNS_POLICY_SOURCE_URL, isDnsPolicyPlugin, loadDnsPolicyModule } from './dns-policy-module';
+import { DNS_POLICY_ARTIFACT, isDnsPolicyPlugin, loadDnsPolicyModule } from './dns-policy-module';
 import type { PendingPluginArtifact, PluginPublicationWork } from './plugin-artifact';
 import type { ConversionResult, PluginInfo } from './types';
 
@@ -224,7 +224,7 @@ export async function convertAndMirrorPlugins(
       let fileName = pluginName === 'WaCaiJiZhang_remove_ads' && moduleName === '挖财记账去广告'
         ? `${pluginName}.sgmodule`
         : `${moduleName}.sgmodule`;
-      if (sourceUrl === DNS_POLICY_SOURCE_URL) fileName = DNS_POLICY_ARTIFACT;
+      if (isDnsPolicyPlugin({ url: sourceUrl })) fileName = DNS_POLICY_ARTIFACT;
 
       const outputPath = path.join(OUTPUT_DIR, fileName);
       const result: PendingPluginArtifact['result'] = {

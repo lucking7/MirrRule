@@ -227,6 +227,7 @@ async function convertStagedPluginsBatch(
             if (sourceContent === undefined) throw new Error('Missing staged plugin content');
             const preservationError = validateScriptPreservation(sourceContent, content);
             if (preservationError) {
+              console.log(picocolors.red(`[Convert] ✗ ${plugin.name}: ${preservationError}`));
               return { pluginName: plugin.name, ...identity, content: { error: preservationError } };
             }
 
@@ -335,10 +336,10 @@ export async function convertPluginsBatchFromLocalMirror(
       content: downloaded.get(`${identity.sourceId}\0${plugin.name}`)!.replaceAll(
         /(\b(?:request|response)\.(?:json\.jq_file\(\s*|body\.mock_file\(\s*["'][^"']+["']\s*,\s*))(["'])(https:\/\/[^\s"']+)\2/g,
         (match, prefix: string, quote: string, dependency: string) => {
-          const parsed = new URL(dependency);
-          const isJq = parsed.pathname.startsWith('/Resource/JQLang/') && parsed.pathname.endsWith('.jq');
-          const isScript = parsed.pathname.startsWith('/Resource/JavaScript/') && parsed.pathname.endsWith('.js');
-          if (parsed.hostname !== 'kelee.one' || (!isJq && !isScript)) return match;
+          const { hostname, pathname } = new URL(dependency);
+          const legacy = hostname === 'kelee.one' && /^\/Resource\/(?:JQLang\/.+\.jq|JavaScript\/.+\.js)$/.test(pathname);
+          const hub = hostname === 'hub.kelee.one' && /^\/(?:jq\/.+\.jq|js\/.+\.js)$/.test(pathname);
+          if (!legacy && !hub) return match;
           return `${prefix}${quote}${applyProxyIfNeeded(dependency)}${quote}`;
         }
       ),

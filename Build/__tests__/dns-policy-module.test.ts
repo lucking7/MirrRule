@@ -6,7 +6,6 @@ import path from 'node:path';
 import process from 'node:process';
 import { describe, it } from 'node:test';
 import {
-  DNS_POLICY_SOURCE_URL,
   isDnsPolicyPlugin,
   loadDnsPolicyModule,
 } from '../integration/plugin-converter/dns-policy-module';
@@ -68,7 +67,7 @@ describe('designated DNS policy module', () => {
       return Promise.resolve({ success: true, content: DNS_SOURCE });
     });
     assert.deepEqual(calls, [true]);
-    assert.equal(result.sourceUrl, DNS_POLICY_SOURCE_URL);
+    assert.equal(result.sourceUrl, dnsPlugin.url);
     assert.equal(typeof result.content, 'string');
     if (typeof result.content !== 'string') assert.fail(result.content.error);
     const content = result.content;
@@ -162,8 +161,8 @@ describe('designated DNS policy module', () => {
       const converterDirectory = ${JSON.stringify(converterDirectory)};
       const directory = ${JSON.stringify(directory)};
       const dnsSource = ${JSON.stringify(DNS_SOURCE)};
-      const dnsUrl = ${JSON.stringify(dnsPlugin.url)};
-      const tencentUrl = ${JSON.stringify(tencentSource)};
+      const dnsUrl = 'https://hub.kelee.one/plugins/Prevent_DNS_Leaks.lpx';
+      const tencentUrl = 'https://hub.kelee.one/plugins/Tencent_Video_remove_ads.lpx';
       const easyBikeUrl = 'https://kelee.one/Tool/Loon/Lpx/EasyBike_remove_ads.lpx';
       const otherTencentUrl = 'https://plugins.test/Tencent_Video_remove_ads.lpx';
       let catalog = [dnsUrl, tencentUrl, easyBikeUrl, otherTencentUrl];

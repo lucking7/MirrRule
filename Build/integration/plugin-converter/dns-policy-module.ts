@@ -7,11 +7,14 @@ import { generateSurgeOutput } from './surge-module-serializer';
 import { validateScriptPreservation } from './script-extractor';
 import type { PluginInfo, PluginConversionResult } from './types';
 
-export const DNS_POLICY_SOURCE_URL = 'https://kelee.one/Tool/Loon/Lpx/Prevent_DNS_Leaks.lpx';
+const DNS_POLICY_SOURCES = new Set([
+  'https://kelee.one/Tool/Loon/Lpx/Prevent_DNS_Leaks.lpx',
+  'https://hub.kelee.one/plugins/Prevent_DNS_Leaks.lpx',
+]);
 export const DNS_POLICY_ARTIFACT = 'DNS防泄露.sgmodule';
 
 export function isDnsPolicyPlugin(plugin: Pick<PluginInfo, 'url'>): boolean {
-  return canonicalPluginSourceUrl(plugin.url) === DNS_POLICY_SOURCE_URL;
+  return DNS_POLICY_SOURCES.has(canonicalPluginSourceUrl(plugin.url));
 }
 
 function isDnsName(value: string): boolean {

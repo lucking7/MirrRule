@@ -183,7 +183,9 @@ kelee.one 的 Cloudflare WAF 只放行以 `Surge Mac/` 开头的 UA（大小写�
 
 插件转换器使用 `Surge Mac/8380 (MirrRule/1.0; +https://github.com/lucking7/MirrRule)`，保留应用标识的同时满足 Kelee 的 UA 规则；优先直连官方目录 `https://hub.kelee.one/list.json`。每次目录尝试的途径、响应状态、正文校验结果和取得目录的 SHA-256 记在转换报告的 `catalog` 中。目录不可用时报告为 `status: catalog-unavailable`，没有 `results`，退出码 3 仍触发既有基线保留流程。
 
-手动任务 `verify-kelee` 检查 Kelee 插件目录、HTTPDNS 插件和高德 JQ 资源。转换器核对本轮目录的 SHA-256，再验证必需模块、依赖脚本与合并结果。任务只记录验证信息，不上传正文或部署。
+手动任务 `verify-kelee` 检查 `hub.kelee.one` 的插件目录、`/plugins/Block_HTTPDNS.lpx` 和 `/jq/Amap/updatable.jq`。转换器核对本轮目录的 SHA-256，再验证必需模块、依赖脚本与合并结果。任务只记录验证信息，不上传正文或部署。
+
+Script-Hub 在转换时读取 `jq_file` 和 `mock_file` 的内容。CI 暂存插件时将 `hub.kelee.one` 的 `/jq/`、`/js/` 和旧站 `kelee.one` 的 `/Resource/JQLang/`、`/Resource/JavaScript/` 依赖交给同一网关。普通 `script()` 网址保留原样，供转换后的脚本镜像步骤使用。
 
 插件转换与手动插件验证使用 [browser-rule-gateway.py](Build/browser-rule-gateway.py)。它只接受 Kelee HTTPS `.lsr`、`.plugin`、`.lpx`、`.js`、`.jq` 及固定目录 `https://hub.kelee.one/list.json`。它固定监听 `127.0.0.1`，要求 HTTP 200，限制 8 MiB，关闭 redirect 并设置超时。HEAD 健康探针在上游使用 GET 并校验正文；`/health` 仅表示本地服务已启动。
 

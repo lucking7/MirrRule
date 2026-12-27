@@ -86,7 +86,9 @@ def classify_resource_url(hostname: str, path: str) -> str:
         return RESOURCE_PLUGIN
     if path.lower().endswith(".js"):
         return RESOURCE_SCRIPT
-    if path.startswith("/Resource/JQLang/") and path.lower().endswith(".jq"):
+    if path.lower().endswith(".jq") and (
+        path.startswith("/Resource/JQLang/") or (hostname == "hub.kelee.one" and path.startswith("/jq/"))
+    ):
         return RESOURCE_JQ
     raise ValueError("target resource type is not allowed")
 

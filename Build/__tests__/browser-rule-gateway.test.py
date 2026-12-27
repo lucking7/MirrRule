@@ -308,19 +308,24 @@ class BrowserRuleGatewayTest(unittest.TestCase):
 
     def test_jq_dependencies_use_validated_text_and_a_limited_path(self):
         factory = FakeBrowserFactory([
+            FakeResponse(body=b'del(.old)\n'),
             FakeResponse(body=b'del(.data.ads)\n'),
             FakeResponse(body=b'<html>challenge</html>'),
         ])
         forwarder = FakeBrowserFactory([FakeResponse(body=b'<html>challenge</html>')])
         with GatewayHarness(factory, forwarder) as harness:
-            target = 'https://kelee.one/Resource/JQLang/Bilibili/test.jq'
+            legacy = 'https://kelee.one/Resource/JQLang/Bilibili/test.jq'
+            self.assertEqual(harness.request('GET', rule_path(legacy))[2], b'del(.old)\n')
+            target = 'https://hub.kelee.one/jq/Amap/updatable.jq'
             status, headers, body = harness.request('GET', rule_path(target))
             self.assertEqual(status, 200)
             self.assertEqual(headers['Content-Type'], 'text/plain; charset=utf-8')
             self.assertEqual(body, b'del(.data.ads)\n')
             self.assertEqual(harness.request('GET', rule_path(target))[0], 502)
             self.assertEqual(harness.request('GET', rule_path('https://kelee.one/other/test.jq'))[0], 400)
-        self.assertEqual(len(factory.calls), 2)
+            self.assertEqual(harness.request('GET', rule_path('https://rule.kelee.one/jq/test.jq'))[0], 400)
+            self.assertEqual(harness.request('GET', rule_path('https://hub.kelee.one/other/test.jq'))[0], 400)
+        self.assertEqual(len(factory.calls), 3)
         self.assertEqual(len(forwarder.calls), 1)
 
     def test_valid_get_and_head_use_independent_browser_sessions(self):

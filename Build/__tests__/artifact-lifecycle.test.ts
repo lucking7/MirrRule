@@ -29,6 +29,7 @@ import {
 
 const SCRIPT_BASE = 'https://nrrule.pages.dev/Scripts';
 const TENCENT_SOURCE = 'https://kelee.one/Tool/Loon/Lpx/Tencent_Video_remove_ads.lpx';
+const TENCENT_HUB_SOURCE = 'https://hub.kelee.one/plugins/Tencent_Video_remove_ads.lpx';
 
 function scriptModule(name: string, ...scripts: string[]): string {
   return [
@@ -75,7 +76,7 @@ describe('artifact lifecycle registry', () => {
     const record = ARTIFACT_LIFECYCLE_REGISTRY.find(candidate => candidate.id === 'plugin:tencent-video-remove-ads');
     assert.ok(record);
     assert.equal(record.state, 'retired');
-    assert.deepEqual(record.canonicalSources, [TENCENT_SOURCE]);
+    assert.deepEqual(record.canonicalSources, [TENCENT_SOURCE, TENCENT_HUB_SOURCE]);
     assert.deepEqual([...RETIRED_PLUGIN_ARTIFACTS], ['腾讯视频去广告.sgmodule', 'Tencent_Video_remove_ads.sgmodule']);
     for (const name of RETIRED_PLUGIN_ARTIFACTS) {
       assert.equal(findLifecycleRecord(`Modules/Converted/${name}`), record);
@@ -304,7 +305,7 @@ describe('retired artifact cleanup', () => {
       assert.match(asn?.replacement ?? '', /sing-box\/china_ip\.json/);
       const tencent = report.records.find((record: { id: string }) => record.id === 'plugin:tencent-video-remove-ads');
       assert.ok(tencent);
-      assert.deepEqual(tencent.canonicalSources, [TENCENT_SOURCE]);
+      assert.deepEqual(tencent.canonicalSources, [TENCENT_SOURCE, TENCENT_HUB_SOURCE]);
       assert.equal('replacement' in tencent, false);
       assert.equal(await exists(path.join(root, 'List/container.list')), false);
     });

@@ -10,7 +10,7 @@ import requests
 
 # kelee.one 的 WAF 只放行以 `Surge Mac/` 开头的 UA；应用标识放在括号内。
 USER_AGENT = "Surge Mac/8380 (MirrRule/1.0; +https://github.com/lucking7/MirrRule)"
-AMAP_JQ_URL = "https://kelee.one/Resource/JQLang/Amap/updatable.jq"
+AMAP_JQ_URL = "https://hub.kelee.one/jq/Amap/updatable.jq"
 
 
 def probe(session, url, validator, read_body, destination=None):
@@ -45,7 +45,7 @@ def main():
     spec.loader.exec_module(gateway)
     inputs = (
         ("catalog", "https://hub.kelee.one/list.json", gateway.is_plugin_catalog),
-        ("plugin", "https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx", gateway.is_plugin_text),
+        ("plugin", "https://hub.kelee.one/plugins/Block_HTTPDNS.lpx", gateway.is_plugin_text),
         ("script", AMAP_JQ_URL, gateway.is_script_text),
     )
     with requests.Session() as session:

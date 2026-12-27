@@ -474,7 +474,7 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          target=https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx
+          target=https://hub.kelee.one/plugins/Block_HTTPDNS.lpx
           status=$(curl -sS -o "$RUNNER_TEMP/gateway-probe.bin" -w '%{http_code}' \
             "http://127.0.0.1:13193?url=$target" || true)
           printf 'gateway probe: status=%s bytes=%s target=%s\n' \

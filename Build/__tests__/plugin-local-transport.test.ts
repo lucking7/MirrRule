@@ -130,21 +130,31 @@ test('staged jq_file and mock_file actions use the gateway without changing cano
   const mirrorDirectory = await fsp.mkdtemp(path.join(os.tmpdir(), 'mirrrule-jq-plugin-'));
   const plugin: PluginInfo = { name: 'jq', url: 'https://plugins.test/jq.plugin', extension: 'plugin' };
   const dependency = 'https://kelee.one/Resource/JQLang/Bilibili/test.jq?version=2&key=a%2Bb';
+  const amap = 'https://hub.kelee.one/jq/Amap/updatable.jq';
   const other = 'https://other.test/test.jq';
   const mockFile = 'https://kelee.one/Resource/JavaScript/test.js?version=2&key=a%2Bb';
-  const source = `#!name=JQ\n[Rewrite]\nresponse then response.json.jq_file("${dependency}")\nresponse then response.json.jq_file("${other}")\nresponse then response.body.mock_file("text", "${mockFile}", 200)\n`;
+  const hubScript = 'https://hub.kelee.one/js/test.js';
+  const source = [
+    '#!name=JQ', '[Rewrite]',
+    `response then response.json.jq_file("${dependency}")`,
+    `response then response.json.jq_file("${amap}")`,
+    `response then response.json.jq_file("${other}")`,
+    `response then response.body.mock_file("text", "${mockFile}", 200)`,
+    `response then response.body.mock_file("text", "${hubScript}", 200)`,
+    `response then script("${hubScript}")`,
+  ].join('\n');
   try {
     const results = await convertPluginsBatchFromLocalMirror([plugin], undefined, 1, {
       mirrorOptions: { mirrorDirectory, fetchFn: () => Promise.resolve(new Response(source)) },
       async scriptHubFetchFn(url) {
         const match = /\/file\/_start_\/(.+)\/_end_\//.exec(url)!;
         const staged = await (await fetch(decodeURI(match[1]))).text();
-        assert.ok(staged.includes(`jq_file("${applyProxyIfNeeded(dependency)}")`));
+        const gatewayUrls = Array.from(staged.matchAll(/"(http:\/\/127\.0\.0\.1:13193\/\?url=[^"]+)"/g),
+          ([, gateway]) => new URL(gateway).searchParams.get('url'));
+        assert.deepEqual(gatewayUrls, [dependency, amap, mockFile, hubScript]);
         assert.ok(staged.includes(`jq_file("${other}")`));
-        assert.ok(staged.includes(`mock_file("text", "${applyProxyIfNeeded(mockFile)}", 200)`));
-        const gateway = new URL(/jq_file\("([^"]+)"\)/.exec(staged)![1]);
-        assert.equal(gateway.searchParams.get('url'), dependency);
-        return new Response('#!name=JQ\n[Body Rewrite]\nhttp-response-jq ^https://test/ del(.ads)\n');
+        assert.ok(staged.includes(`script("${hubScript}")`));
+        return new Response(`#!name=JQ\n[Body Rewrite]\nhttp-response-jq ^https://test/ del(.ads)\n[Script]\ntest = type=http-response, script-path=${hubScript}\n`);
       },
     });
     assert.equal(results[0].sourceId, identifyPluginSource(plugin).sourceId);

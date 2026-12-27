@@ -22,9 +22,9 @@ describe('Kelee input check', () => {
     const source = await readFile(scriptPath, 'utf8');
     const urls = [...source.matchAll(/https:\/\/(?:hub\.)?kelee\.one\/[^"]+/g)].map(([url]) => url);
     assert.deepEqual(urls.sort(), [
+      'https://hub.kelee.one/jq/Amap/updatable.jq',
       'https://hub.kelee.one/list.json',
-      'https://kelee.one/Resource/JQLang/Amap/updatable.jq',
-      'https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx',
+      'https://hub.kelee.one/plugins/Block_HTTPDNS.lpx',
     ]);
   });
 });
